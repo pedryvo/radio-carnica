@@ -72,6 +72,33 @@
       gap: 22px;
     }
 
+    .top-banner {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .top-banner a {
+      display: inline-block;
+      line-height: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .top-banner a:hover {
+      border-color: var(--blood-bright);
+      transform: translateY(-1px);
+    }
+
+    .top-banner img {
+      display: block;
+      width: 300px;
+      max-width: 100%;
+      height: auto;
+    }
+
     /* Top EKG / Status Ribbon */
     .top-bar {
       width: 100%;
@@ -415,6 +442,11 @@
 </head>
 <body>
   <main class="container">
+    <div class="top-banner">
+      <a href="https://www.radios.com.br/" target="_blank" rel="noopener noreferrer" title="Ouça também no Radios.com.br / RadiosNet">
+        <img src="radios-banner-300x100.png" alt="Ouça no Radios.com.br" width="300" height="100" />
+      </a>
+    </div>
     <div class="top-bar">
       <div class="status-pill">
         <span id="statusDot" class="pulse-dot"></span>
