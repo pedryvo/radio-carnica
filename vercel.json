@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/status",
+      "destination": "http://64.177.41.185:8000/status-json.xsl"
+    },
+    {
+      "source": "/stream",
+      "destination": "http://64.177.41.185:8000/carnica"
+    }
+  ]
+}
