@@ -516,8 +516,7 @@
     <footer>Rádio CARNIÇA &bull; Sem concessões &bull; 24/7</footer>
   </main>
 
-  <audio id="radioAudio" preload="none" crossorigin="anonymous"></audio>
-
+  <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
   <script>
     (function () {
       const DIRECT_STREAM = "http://64.177.41.185:8000/carnica";
@@ -526,7 +525,6 @@
       const STREAM_URL = IS_HTTPS ? "/stream" : DIRECT_STREAM;
       const STATUS_URL = IS_HTTPS ? "/api/status" : DIRECT_STATUS;
 
-      const audio = document.getElementById("radioAudio");
       const playBtn = document.getElementById("playBtn");
       const playIcon = document.getElementById("playIcon");
       const eqBars = document.getElementById("eqBars");
@@ -544,8 +542,9 @@
       const copyBtn = document.getElementById("copyBtn");
 
       let isPlaying = false;
+      let isMuted = false;
       let lastVolume = 0.85;
-      audio.volume = lastVolume;
+      let currentHowl = null;
 
       function setPlayState(playing) {
         isPlaying = playing;
@@ -555,27 +554,60 @@
           : '<path d="M8 5v14l11-7z"/>';
       }
 
-      function startPlayback() {
-        playerMsg.textContent = "";
-        audio.src = STREAM_URL + "?t=" + Date.now();
-        const p = audio.play();
-        if (p !== undefined) {
-          p.then(() => setPlayState(true)).catch((err) => {
-            setPlayState(false);
-            playerMsg.textContent = "Não foi possível iniciar o áudio no navegador (" + err.message + ").";
-          });
+      function destroyHowl() {
+        if (currentHowl) {
+          try {
+            currentHowl.stop();
+            currentHowl.unload();
+          } catch (_) {}
+          currentHowl = null;
         }
       }
 
+      function startPlayback() {
+        destroyHowl();
+        playerMsg.textContent = "Conectando ao stream...";
+
+        const streamSources = IS_HTTPS
+          ? [STREAM_URL + "?t=" + Date.now(), DIRECT_STREAM + "?t=" + Date.now()]
+          : [DIRECT_STREAM + "?t=" + Date.now()];
+
+        currentHowl = new Howl({
+          src: streamSources,
+          html5: true,
+          format: ["mp3"],
+          volume: isMuted ? 0 : lastVolume,
+          onplay: function () {
+            playerMsg.textContent = "";
+            setPlayState(true);
+          },
+          onloaderror: function (_id, err) {
+            setPlayState(false);
+            playerMsg.textContent = "Erro ao carregar stream (código " + err + "). Tente novamente.";
+          },
+          onplayerror: function () {
+            if (currentHowl) {
+              currentHowl.once("unlock", function () {
+                currentHowl.play();
+              });
+            }
+          },
+          onend: function () {
+            setPlayState(false);
+          }
+        });
+
+        currentHowl.play();
+      }
+
       function stopPlayback() {
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
+        destroyHowl();
+        playerMsg.textContent = "";
         setPlayState(false);
       }
 
       playBtn.addEventListener("click", () => {
-        if (isPlaying) {
+        if (isPlaying || currentHowl) {
           stopPlayback();
         } else {
           startPlayback();
@@ -584,18 +616,21 @@
 
       volumeSlider.addEventListener("input", (e) => {
         const v = parseFloat(e.target.value);
-        audio.volume = v;
-        if (v > 0) lastVolume = v;
+        lastVolume = v;
+        isMuted = v === 0;
+        if (currentHowl) currentHowl.volume(v);
       });
 
       muteBtn.addEventListener("click", () => {
-        if (audio.volume > 0) {
-          lastVolume = audio.volume;
-          audio.volume = 0;
+        if (!isMuted && lastVolume > 0) {
+          isMuted = true;
           volumeSlider.value = "0";
+          if (currentHowl) currentHowl.volume(0);
         } else {
-          audio.volume = lastVolume || 0.85;
-          volumeSlider.value = String(audio.volume);
+          isMuted = false;
+          if (lastVolume === 0) lastVolume = 0.85;
+          volumeSlider.value = String(lastVolume);
+          if (currentHowl) currentHowl.volume(lastVolume);
         }
       });
 
